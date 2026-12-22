@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>필름 사진 정리함</title>
+<meta name="claude:search" content="카메라 SD카드 폴더를 열면 정보 파일은 빼고 사진만 모아 보여주는 사진 정리 앱. 크게 넘겨 보며 폴더로 분류하고, 돌리고, 한 장씩 또는 ZIP으로 저장한다. 하늘색 상단과 날짜별 사진 격자. 사진 분류기, 갤러리, photo sorter.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="사진 정리함">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101416);--ink:light-dark(#11222b,#eef4f6);--sub:light-dark(#53646d,#a3b3ba);--sky:light-dark(#62c1f2,#12516f);--line:light-dark(#dbe3e6,#2c363a);--card:light-dark(#eff4f5,#1d2529);--hot:#ffd43b;--red:light-dark(#c62f2f,#ff8d85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,.btn{font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;min-height:44px;padding:9px 15px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4}
+.main{background:var(--hot);color:#11222b;font-weight:700}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.scroll{overflow-x:auto;display:flex;gap:8px;scrollbar-width:none}.scroll>*{flex:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sky);padding:20px max(16px,4vw)}
+header h1{font-size:34px}
+#start p{margin:10px 0 18px;max-width:34em}
+#pic{display:block;width:100%;max-width:520px;margin:14px auto 20px}
+.pick{display:grid;gap:10px;max-width:520px;margin:auto}
+.pick .btn{display:block;text-align:center;position:relative;overflow:hidden;padding:14px;background:var(--bg)}
+.pick .btn.main{background:var(--hot)}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:60px;cursor:pointer}
+.pick .btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.pick small{display:block;font-size:14px;font-weight:400}
+#more{padding-top:0}
+</style>
+<header>
+  <h1>필름 사진 정리함</h1>
+  <div id="start">
+    <svg id="pic" viewBox="0 0 520 230" role="img" aria-label="즉석 사진 세 장">
+      <g transform="rotate(-9 120 120)"><path d="M52 34h128v178H52z" fill="#0b3a52" opacity=".22"/><path d="M46 26h128v178H46z" fill="#fff"/><path d="M57 38h106v126H57z" fill="#ff9d76"/><circle cx="118" cy="98" r="24" fill="#ffe08a"/><path d="M57 122q30-14 58 0t48-4v46H57z" fill="#22688f"/><path d="M57 142q26-10 54 0t52-2v24H57z" fill="#174a68"/></g>
+      <g transform="rotate(8 400 120)"><path d="M346 34h128v178H346z" fill="#0b3a52" opacity=".22"/><path d="M340 26h128v178H340z" fill="#fff"/><path d="M351 38h106v126H351z" fill="#28345e"/><path d="M351 164v-42h18v-26h20v34h14V84h22v44h14v-20h18v56z" fill="#121a35"/><path d="M374 104h5v7h-5zM409 94h6v8h-6zM409 112h6v8h-6zM444 118h5v7h-5zM358 132h5v7h-5z" fill="#ffd43b"/><circle cx="432" cy="60" r="9" fill="#fff3c4"/></g>
+      <path d="M200 22h132v190H200z" fill="#0b3a52" opacity=".25"/><path d="M193 13h132v190H193z" fill="#fff"/><path d="M204 25h110v134H204z" fill="#aee3fb"/><path d="M204 118l34-46 26 32 18-20 32 40v35H204z" fill="#5b8f86"/><path d="M238 72l26 32-16 6-10-10-14 9z" fill="#fff"/><path d="M204 136q50-22 110 4v19H204z" fill="#2f6b57"/><circle cx="290" cy="50" r="12" fill="#ffd43b"/>
+    </svg>
+    <p style="margin-inline:auto;max-width:520px">SD카드를 열면 정보 파일은 빼고 사진만 보여줘요. 사진은 이 기기 밖으로 나가지 않고, SD카드 원본도 바뀌지 않아요.</p>
+  </div>
+  <div class="pick" id="pick">
+    <label class="btn main">폴더째 열기<small>100_FUJI 폴더에서 ‘열기’</small><input id="dir" type="file" webkitdirectory multiple></label>
+    <label class="btn">파일 골라 열기<small>폴더째 안 되면 여기서 ‘전체 선택’</small><input id="files" type="file" multiple></label>
+  </div>
+</header>
+
+<style>
+#work{padding:0 max(12px,3vw) 130px}
+#bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0;margin-bottom:4px}
+.chip{border-radius:22px;padding:8px 15px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row b{flex:1;font-size:15px;font-weight:400;color:var(--sub)}
+#trash details{flex:1 0 100%;background:var(--card);border-radius:12px;padding:0 14px;font-size:15px;max-height:46vh;overflow:auto}
+#trash summary{padding:10px 0;min-height:44px;cursor:pointer}#trash p{margin:0 0 10px}#trash ol{margin:0 0 10px;padding-left:22px}#trash details b{color:inherit;font-weight:700}
+#grid h2{font-size:22px;margin:20px 0 8px}
+.cells{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:4px}
+.ph{position:relative;aspect-ratio:1;padding:0;border-radius:4px;overflow:hidden;background:var(--card);min-height:0}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;-webkit-touch-callout:none}
+.ph span{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);background:#fff;color:#11222b;font-size:13px;line-height:1.3;padding:1px 7px;border-radius:9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ph.bad img{opacity:.35}
+.ph[aria-pressed=true]{outline:4px solid var(--hot);outline-offset:-4px}
+.ph[aria-pressed=true] img{opacity:.6}
+.ph[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--hot);color:#11222b;font-weight:700;line-height:26px}
+#none{padding:50px 0;text-align:center;color:var(--sub)}
+#acts{position:fixed;z-index:4;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#acts button{padding-inline:6px}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:96px;max-width:480px;margin:auto;background:#11222b;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;border:1px solid #42545e}
+#toast span{flex:1}#toast button{background:none;color:#ffd43b;font-weight:700;padding:4px 8px}
+</style>
+<main id="work" hidden>
+  <div id="bar">
+    <div class="scroll" id="tabs"></div>
+    <div class="row"><b id="count" role="status"></b><button id="size" aria-label="사진 크기 바꾸기">크기</button><button id="sel">선택</button><button id="add">+ 사진</button></div>
+    <div class="row" id="fold" hidden><button id="ren">폴더 이름 바꾸기</button><button id="del">폴더 없애기</button></div>
+    <div class="row" id="trash" hidden><button id="copy" class="main">삭제 목록 복사</button><button id="gone">지운 사진 치우기</button>
+      <details><summary>SD카드에서 지우는 법</summary><p>목록을 복사한 뒤 ‘SD 사진 삭제’ 단축어를 실행하면 사진과 이름이 같은 정보 파일이 함께 지워져요. 지운 파일은 되살릴 수 없을 수 있어요.</p><p>단축어 앱에서 + 를 누르고 한 번만 만들어 두세요.</p><ol><li><b>폴더 콘텐츠 가져오기</b>: 폴더는 SD카드의 100_FUJI</li><li><b>각각 반복</b>: 위에서 가져온 폴더 콘텐츠</li><li>반복 안에 <b>만약</b>: ‘클립보드’가 ‘반복 항목’의 ‘이름’을 <b>포함</b>하면</li><li>만약 안에 <b>파일 삭제</b>: ‘반복 항목’. 삭제 전 확인은 켜 두기</li></ol><p>처음엔 버려도 되는 사진 한 장으로 시험하세요.</p></details></div>
+  </div>
+  <div id="grid"></div>
+  <p id="none" hidden>여기엔 아직 사진이 없어요.</p>
+</main>
+<div id="acts" hidden><button id="all">전체 선택</button><button id="turn">돌리기</button><button id="move">폴더로</button><button id="shot" class="main" style="grid-column:1/-1" hidden>사진 앱에 저장</button><button id="zip" class="main" style="grid-column:1/-1">ZIP으로 저장</button></div>
+
+<style>
+dialog{border:0;color:var(--ink);background:var(--bg)}
+dialog::backdrop{background:#000a}
+#view{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;background:#000;color:#fff}
+#view[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#view button{background:#262b2e;color:#fff}
+.top{display:flex;gap:8px;align-items:center;padding:8px 12px}
+.top div{flex:1;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+#film{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.sl{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;container-type:size;overflow:hidden}
+.sl img{max-width:100cqw;max-height:100cqh;width:auto;height:auto}
+.sl img.side{max-width:100cqh;max-height:100cqw}
+.low{padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#view .low button[aria-pressed=true]{background:#ffd43b;color:#11222b;font-weight:700}
+.nav{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;gap:8px}.nav button{padding-inline:4px}
+#sheet{width:min(92vw,420px);border-radius:18px;padding:18px}
+#sheet h2{font-size:22px;margin-bottom:12px}
+#opts{display:grid;gap:8px;max-height:46vh;overflow:auto}
+#sheet form{display:flex;gap:8px;margin:12px 0}
+#sheet input{flex:1;font:inherit;padding:10px 12px;border:1px solid var(--sub);border-radius:12px;background:var(--bg);color:inherit}
+</style>
+<dialog id="view" aria-label="사진 크게 보기">
+  <div class="top"><div id="cap"></div><button id="shut">닫기</button></div>
+  <div id="film" tabindex="0"></div>
+  <div class="low"><div class="scroll" id="put"></div><div class="nav"><button id="prev">이전</button><button id="spin">돌리기</button><button id="one">사진 저장</button><button id="next">다음</button></div></div>
+</dialog>
+<dialog id="sheet"><h2 id="ask"></h2><div id="opts"></div><form id="form"><input id="name" maxlength="24" placeholder="새 폴더 이름" aria-label="폴더 이름" autocomplete="off"><button class="main">확인</button></form><button id="cancel" style="width:100%">취소</button></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='photo-sort-v1',KEEP='남길 것',BAD='버릴 것';
+let S={folders:[],tags:{},n:3};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const INFO=new Set;let P=[],tab='*',picking=false,sel=new Set(),list=[],cur=0,busy=false,dl=null;
+const ready=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).then(d=>dl=d).catch(()=>null);
+const folders=()=>[KEEP,...S.folders,BAD];
+const shown=()=>P.filter(p=>tab==='*'||(tab===''?!p.f:p.f===tab));
+const remember=p=>{if(p.f||p.r)S.tags[p.k]={f:p.f,r:p.r};else delete S.tags[p.k]};
+
+let tt;
+function toast(m,undo){clearTimeout(tt);const t=$('toast'),b=t.lastElementChild;
+  ($('view').open?$('view'):document.body).append(t);
+  t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;tt=setTimeout(()=>t.hidden=true,undo?5000:4000)}
+
+// 촬영 시각: EXIF가 있으면 그 값, 없으면 파일 날짜
+async function shot(f){
+  try{const v=new DataView(await f.slice(0,131072).arrayBuffer());let o=2;
+    if(v.getUint16(0)===0xFFD8)while(o<v.byteLength-12){const m=v.getUint16(o),n=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const b=o+10,le=v.getUint16(b)===0x4949,u2=x=>v.getUint16(b+x,le),u4=x=>v.getUint32(b+x,le);
+        const find=(d,t)=>{for(let i=0,c=u2(d);i<c;i++)if(u2(d+2+i*12)===t)return u4(d+10+i*12)};
+        const sub=find(u4(4),0x8769),at=(sub&&find(sub,0x9003))||find(u4(4),0x132);
+        if(at){let s='';for(let i=0;i<19;i++)s+=String.fromCharCode(v.getUint8(b+at+i));
+          const q=s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(q&&+q[1]>1990)return new Date(+q[1],q[2]-1,+q[3],+q[4],+q[5],+q[6])}
+        break}
+      if((m>>8)!==0xFF||m===0xFFDA)break;o+=2+n}
+  }catch{}
+  return new Date(f.lastModified)}
+
+const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+async function draw(file,max,rot,q){
+  const u=URL.createObjectURL(file);
+  try{const i=await load(u),w=i.naturalWidth,h=i.naturalHeight,s=Math.min(1,max/Math.min(w,h)),c=document.createElement('canvas'),side=rot%180;
+    const a=Math.round(w*s),b=Math.round(h*s);c.width=side?b:a;c.height=side?a:b;
+    const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(i,-a/2,-b/2,a,b);
+    const out=await new Promise(r=>c.toBlob(r,'image/jpeg',q));c.width=c.height=0;return out
+  }finally{URL.revokeObjectURL(u)}}
+
+async function take(fs){
+  if(busy||!fs.length)return;busy=true;
+  const have=new Set(P.map(p=>p.k)),good=fs.filter(f=>!f.name.startsWith('.')&&f.size>1000&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)),skip=fs.length-good.length;
+  let bad=0,dup=0,done=0;const ok=new Set(good);for(const f of fs)if(!ok.has(f)&&!f.name.startsWith('.'))INFO.add(f.name);
+  $('start').hidden=true;$('work').hidden=false;
+  for(const f of good){const k=f.name+'|'+f.size;$('count').textContent=`사진 여는 중 ${++done}/${good.length}`;
+    if(have.has(k)){dup++;continue}have.add(k);
+    try{const [t,d]=await Promise.all([draw(f,420,0,.8),shot(f)]),m=S.tags[k]||{};
+      const p={file:f,k,name:f.name,d,f:folders().includes(m.f)?m.f:'',r:m.r||0,t:URL.createObjectURL(t)};
+      const e=p.el=document.createElement('button');e.className='ph';e.innerHTML='<img alt=""><span></span>';e.firstChild.src=p.t;e.onclick=()=>tap(p);P.push(p);
+    }catch{bad++}
+    if(done===12)paint();
+  }
+  P.sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name));busy=false;
+  $('start').hidden=!!P.length;$('work').hidden=!P.length;$('pick').hidden=!!P.length;paint();
+  toast(!good.length?'사진 파일을 못 찾았어요. 사진이 든 폴더를 골라 주세요.':`사진 ${good.length-bad-dup}장 열었어요.`+(skip?` 정보 파일 ${skip}개는 뺐어요.`:'')+(dup?` ${dup}장은 이미 있어요.`:'')+(bad?` ${bad}장은 못 열었어요.`:''))}
+for(const i of['dir','files'])$(i).onchange=e=>{const a=[...e.target.files];e.target.value='';take(a)};
+if(!('webkitdirectory'in document.createElement('input')))$('dir').parentNode.hidden=true;
+
+function mark(p){const e=p.el,s=e.lastChild,on=sel.has(p);s.textContent=p.f;s.hidden=!p.f||tab===p.f;e.classList.toggle('bad',p.f===BAD&&tab!==BAD);
+  e.firstChild.style.transform=p.r?`rotate(${p.r}deg)`:'';e.setAttribute('aria-label',p.name+(p.f?', '+p.f:''));
+  if(picking)e.setAttribute('aria-pressed',on);else e.removeAttribute('aria-pressed')}
+function paint(){
+  const L=shown(),c=f=>P.filter(p=>p.f===f).length;
+  $('tabs').innerHTML=[['*','전체',P.length],['','미분류',c('')],...folders().map(f=>[f,f,c(f)])].map(([v,n,k])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${v===tab}">${esc(n)} ${k}</button>`).join('')+'<button class="chip" id="mk">+ 폴더</button>';
+  $('grid').style.setProperty('--n',S.n);
+  const G=new Map;for(const p of L){mark(p);const d=p.d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});G.has(d)?G.get(d).push(p.el):G.set(d,[p.el])}
+  $('grid').replaceChildren(...[...G].flatMap(([d,e])=>{const h=document.createElement('h2'),g=document.createElement('div');h.textContent=d;g.className='cells';g.append(...e);return[h,g]}));
+  $('none').hidden=!!L.length||busy;$('fold').hidden=!S.folders.includes(tab);$('trash').hidden=tab!==BAD||!L.length;status()}
+function status(){if(!busy)$('count').textContent=picking?`${sel.size}장 선택`:`${shown().length}장`;
+  $('sel').textContent=picking?'선택 끝내기':'선택';$('acts').hidden=!picking;$('add').hidden=picking;
+  for(const i of['turn','move','zip','shot'])$(i).disabled=!sel.size;
+  const L=shown();$('all').textContent=L.length&&L.every(p=>sel.has(p))?'전체 해제':'전체 선택'}
+
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mk')return ask('새 폴더',null,n=>{tab=n;paint()});tab=b.dataset.v;sel.clear();paint()};
+$('size').onclick=()=>{S.n={2:3,3:5,5:2}[S.n]||3;store();$('grid').style.setProperty('--n',S.n)};
+$('add').onclick=()=>{$('pick').hidden=!$('pick').hidden;if(!$('pick').hidden)scrollTo({top:0,behavior:'smooth'})};
+$('sel').onclick=()=>{picking=!picking;sel.clear();P.forEach(mark);status()};
+$('all').onclick=()=>{const L=shown(),all=L.every(p=>sel.has(p));L.forEach(p=>all?sel.delete(p):sel.add(p));L.forEach(mark);status()};
+function tap(p){if(!picking)return open(p);sel.has(p)?sel.delete(p):sel.add(p);mark(p);status()}
+function assign(ps,f){const old=ps.map(p=>[p,p.f]);ps.forEach(p=>{p.f=f;remember(p)});store();
+  return()=>{old.forEach(([p,o])=>{p.f=o;remember(p)});store();paint();if($('view').open)info()}}
+$('turn').onclick=()=>{sel.forEach(p=>{p.r=(p.r+90)%360;remember(p);mark(p)});store()};
+$('move').onclick=()=>ask(`${sel.size}장을 어디로?`,folders(),f=>{const n=sel.size,u=assign([...sel],f);sel.clear();picking=false;paint();toast(f?`${n}장을 ‘${f}’에 넣었어요.`:`${n}장을 미분류로 뺐어요.`,u)});
+
+// 폴더 고르기·만들기·이름 바꾸기
+let then,mode;
+function ask(title,opts,fn,rename){then=fn;mode=rename;$('ask').textContent=title;$('name').value=rename||'';
+  $('opts').innerHTML=opts?[...opts,''].map(o=>`<button data-v="${esc(o)}">${esc(o||'미분류로 빼기')}</button>`).join(''):'';$('sheet').showModal()}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(b){$('sheet').close();then(b.dataset.v)}};
+$('cancel').onclick=()=>$('sheet').close();
+$('form').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim().replace(/[\\/:*?"<>|]/g,' ').replace(/^\.+/,'').trim();if(!n)return;
+  if(['전체','미분류'].includes(n)||(mode&&n!==mode&&folders().includes(n))){$('ask').textContent='이미 있는 이름이에요';return}
+  if(!mode&&!folders().includes(n)){S.folders.push(n);store()}$('sheet').close();then(n)};
+$('ren').onclick=()=>ask('폴더 이름 바꾸기',null,n=>{const o=tab;S.folders=S.folders.map(f=>f===o?n:f);for(const t of Object.values(S.tags))if(t.f===o)t.f=n;P.forEach(p=>{if(p.f===o)p.f=n});tab=n;store();paint()},tab);
+$('del').onclick=()=>{const o=tab,at=S.folders.indexOf(o),u=assign(P.filter(p=>p.f===o),'');S.folders.splice(at,1);tab='*';store();paint();toast(`‘${o}’ 폴더를 없앴어요. 사진은 미분류에 있어요.`,()=>{S.folders.splice(at,0,o);u()})};
+const base=n=>n.replace(/\.\w+$/,''),stem=p=>base(p.name);
+$('copy').onclick=async()=>{const keep=new Set(P.filter(p=>p.f!==BAD).map(stem)),all=P.filter(p=>p.f===BAD),L=all.filter(p=>!keep.has(stem(p)));
+  if(!L.length){toast('남길 사진과 이름이 같아서 뺐어요. 파일 앱에서 직접 지워 주세요.');return}
+  try{const S2=new Set(L.map(p=>stem(p).toUpperCase())),I=[...INFO].filter(n=>S2.has(base(n).toUpperCase()));await navigator.clipboard.writeText([...new Set([...L.flatMap(p=>[stem(p),p.name]),...I])].join('\n'));toast(`사진 ${L.length}장과 정보 파일 ${I.length}개를 복사했어요. `+(I.length?'이제 단축어를 실행하세요.':'정보 파일까지 지우려면 폴더째 다시 열어 주세요.')+(all.length>L.length?` 남길 사진과 이름이 같은 ${all.length-L.length}장은 뺐어요.`:''))}catch{toast('복사가 막혔어요.')}};
+$('gone').onclick=()=>{const old=P,L=P.filter(p=>p.f===BAD);L.forEach(p=>sel.delete(p));P=P.filter(p=>p.f!==BAD);tab='*';paint();toast(`${L.length}장을 앱 화면에서 치웠어요.`,()=>{P=old;paint()})};
+
+// 크게 보기
+function open(p){list=shown();$('film').innerHTML=list.map(()=>'<div class="sl"><img alt=""></div>').join('');$('view').showModal();cur=list.indexOf(p);$('film').scrollLeft=cur*$('film').clientWidth;near();info()}
+function near(){[...$('film').children].forEach((s,i)=>{const p=list[i],m=s.firstChild,on=Math.abs(i-cur)<2;
+  if(on&&!p.u){p.u=URL.createObjectURL(p.file);m.src=p.u}else if(!on&&p.u){m.removeAttribute('src');URL.revokeObjectURL(p.u);p.u=null}
+  if(on){m.alt=p.name;m.className=p.r%180?'side':'';m.style.transform=p.r?`rotate(${p.r}deg)`:''}})}
+function info(){const p=list[cur];$('cap').textContent=`${cur+1} / ${list.length}  ${p.name}`;
+  const at=$('put').scrollLeft;$('put').innerHTML=folders().map(f=>`<button data-v="${esc(f)}" aria-pressed="${p.f===f}">${esc(f)}</button>`).join('')+'<button id="mk2">+ 폴더</button>';$('put').scrollLeft=at;
+  $('prev').disabled=!cur;$('next').disabled=cur===list.length-1}
+const go=i=>{if(i>=0&&i<list.length)$('film').scrollTo({left:i*$('film').clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('film').onscroll=()=>{const i=Math.round($('film').scrollLeft/$('film').clientWidth);if(i!==cur&&list[i]){cur=i;near();info()}};
+addEventListener('resize',()=>{if($('view').open)$('film').scrollLeft=cur*$('film').clientWidth});
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('view').onkeydown=e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}};
+$('put').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=list[cur],at=cur;
+  const put=f=>{const off=p.f===f,u=assign([p],off?'':f);info();if(!off){toast(`‘${f}’에 넣었어요.`,()=>{u();go(at)});go(at+1)}};
+  b.id==='mk2'?ask('새 폴더',null,f=>{if(p.f!==f)put(f)}):put(b.dataset.v)};
+$('spin').onclick=()=>{const p=list[cur];p.r=(p.r+90)%360;remember(p);store();near()};
+$('shut').onclick=()=>$('view').close();
+$('view').onclose=()=>{list.forEach(p=>{if(p.u)URL.revokeObjectURL(p.u);p.u=null});$('film').innerHTML='';document.body.append($('toast'));paint()};
+
+// 저장: 안 돌린 사진은 원본 그대로
+const data=p=>p.r?draw(p.file,1e9,p.r,.95):Promise.resolve(p.file);
+const out=p=>p.r?p.name.replace(/\.\w+$/,'.jpg'):p.name;
+// Claude 밖(GitHub Pages)에서는 아이폰 공유 창을 쓴다
+const mime=n=>/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.zip$/i.test(n)?'application/zip':/\.hei[cf]$/i.test(n)?'image/heic':'image/jpeg';
+const own=!window.claude,canShare=fs=>{try{return own&&!!navigator.canShare?.({files:fs})}catch{return false}};
+async function share(files){try{await navigator.share({files});toast('공유 창으로 넘겼어요.')}catch(e){toast(e?.name==='AbortError'?'저장을 취소했어요.':e?.name==='NotAllowedError'?'한 번 더 눌러 주세요.':'저장하지 못했어요.')}}
+async function save(filename,blob){await ready;
+  if(!dl&&own){const f=new File([blob],filename,{type:mime(filename)});if(canShare([f]))return share([f]);
+    const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('다운로드를 시작했어요.');return}
+  if(!dl){toast('여기선 저장이 안 돼요.');return}
+  try{await dl.save({filename,data:blob});toast('저장 창으로 넘겼어요.')}catch(e){toast(e?.code==='declined'?'저장을 취소했어요.':e?.code==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':'저장하지 못했어요.')}}
+$('one').onclick=async()=>{const p=list[cur],n=out(p);$('one').disabled=true;try{await save(/\.hei[cf]$/i.test(n)?n.replace(/\.\w+$/,'.jpg'):n,/\.hei[cf]$/i.test(n)?await draw(p.file,1e9,0,.95):await data(p))}catch{toast('사진을 읽지 못했어요. SD카드 연결을 확인해 주세요.')}$('one').disabled=false};
+const many=canShare([new File(['x'],'a.jpg',{type:'image/jpeg'})]);$('shot').hidden=!many;if(many)$('zip').className='';
+let made=null; // 돌린 사진을 만드느라 늦으면 한 번 더 눌러 바로 공유
+$('shot').onclick=async()=>{const b=$('shot'),ps=P.filter(p=>sel.has(p)),k=ps.map(p=>p.k+p.r).join();b.disabled=true;
+  try{if(made?.k!==k){const fs=[];for(const p of ps){if(p.r)b.textContent=`준비 중 ${fs.length+1}/${ps.length}`;fs.push(p.r?new File([await data(p)],out(p),{type:'image/jpeg'}):p.file)}made={k,fs}}
+    await share(made.fs)}catch{toast('사진을 읽지 못했어요. SD카드 연결을 확인해 주세요.')}
+  b.textContent='사진 앱에 저장';status()};
+const T=new Uint32Array(256).map((_,i)=>{for(let k=0;k<8;k++)i=i&1?0xEDB88320^(i>>>1):i>>>1;return i});
+const crc=a=>{let c=-1;for(let i=0;i<a.length;i++)c=T[(c^a[i])&255]^(c>>>8);return~c>>>0};
+async function pack(ps,step){const body=[],dir=[],used=new Set;let off=0,ds=0,n=0;
+  for(const p of ps){step(++n);const b=await data(p),a=new Uint8Array(await b.arrayBuffer()),base=(p.f||'미분류')+'/';let nm=base+out(p),i=2;
+    while(used.has(nm))nm=base+out(p).replace(/(\.\w+)$/,`-${i++}$1`);used.add(nm);
+    const N=new TextEncoder().encode(nm),d=p.d,h=new DataView(new ArrayBuffer(26));
+    h.setUint16(0,20,true);h.setUint16(2,0x800,true);h.setUint16(6,d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,true);h.setUint16(8,Math.max(0,d.getFullYear()-1980)<<9|d.getMonth()+1<<5|d.getDate(),true);
+    h.setUint32(10,crc(a),true);h.setUint32(14,a.length,true);h.setUint32(18,a.length,true);h.setUint16(22,N.length,true);
+    body.push(new Uint8Array([80,75,3,4]),h.buffer,N,b);
+    const t=new DataView(new ArrayBuffer(14));t.setUint32(10,off,true);dir.push(new Uint8Array([80,75,1,2,20,0]),h.buffer,t.buffer,N);
+    off+=30+N.length+a.length;ds+=46+N.length}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,n,true);e.setUint16(10,n,true);e.setUint32(12,ds,true);e.setUint32(16,off,true);
+  return new Blob([...body,...dir,e.buffer],{type:'application/zip'})}
+$('zip').onclick=async()=>{const b=$('zip'),ps=P.filter(p=>sel.has(p)),d=new Date;b.disabled=true;
+  try{const z=await pack(ps,i=>b.textContent=`묶는 중 ${i}/${ps.length}`);await save(`사진정리_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`,z)}catch{toast('사진을 읽지 못했어요. SD카드 연결을 확인해 주세요.')}
+  b.textContent='ZIP으로 저장';status()};
+addEventListener('claude:export',e=>e.detail.setRows('#grid',P.map(p=>({파일:p.name,날짜:p.d.toLocaleString('ko-KR'),폴더:p.f||'미분류'}))));
+}
+</script>
+</body>
+</html>
