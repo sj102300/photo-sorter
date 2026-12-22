@@ -55,6 +55,7 @@ header h1{font-size:34px}
 </header>
 
 <style>
+#left{margin:14px max(12px,3vw);padding:14px;border-radius:14px;background:var(--card)}#left p{margin:2px 0 12px;font-size:15px}#left summary{padding:12px 0 6px;cursor:pointer}#leftl{overflow-wrap:anywhere;max-height:30vh;overflow:auto}
 #work{padding:0 max(12px,3vw) 130px}
 #bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0;margin-bottom:4px}
 .chip{border-radius:22px;padding:8px 15px;font-size:15px}
@@ -78,6 +79,7 @@ header h1{font-size:34px}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:96px;max-width:480px;margin:auto;background:#11222b;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;border:1px solid #42545e}
 #toast span{flex:1}#toast button{background:none;color:#ffd43b;font-weight:700;padding:4px 8px}
 </style>
+<section id="left" hidden><b id="leftn"></b><p>폴더에 같은 이름의 사진이 없는 파일만 골랐어요.</p><button id="sweep" class="main">남은 정보 파일 지우기</button><details><summary>파일 이름 보기</summary><p id="leftl"></p></details></section>
 <main id="work" hidden>
   <div id="bar">
     <div class="scroll" id="tabs"></div>
@@ -161,8 +163,16 @@ async function draw(file,max,rot,q){
     const out=await new Promise(r=>c.toBlob(r,'image/jpeg',q));c.width=c.height=0;return out
   }finally{URL.revokeObjectURL(u)}}
 
-async function take(fs){
-  if(busy||!fs.length)return;busy=true;
+// 폴더째 열었을 때만: 카메라 이름 규칙(DSCF0001)이고 아주 작으며, 같은 이름의 사진·영상이 없는 파일
+let ORPH=[];
+function orphans(fs){const b=n=>n.replace(/\.\w+$/,'').toUpperCase(),small=f=>f.size<5000&&!/\.(jpe?g|png|hei[cf]|webp|mp4|mov|avi|raf)$/i.test(f.name),live=new Set(fs.filter(f=>!small(f)).map(f=>b(f.name)));
+  ORPH=fs.filter(f=>small(f)&&/^\w{4}\d{4}$/.test(b(f.name))&&!live.has(b(f.name))).map(f=>f.name).sort();
+  $('left').hidden=!ORPH.length;$('leftn').textContent=`사진 없이 남은 정보 파일 ${ORPH.length}개`;$('leftl').textContent=ORPH.join(', ')}
+$('sweep').textContent=own?'남은 정보 파일 지우기':'이름 복사';
+$('sweep').onclick=async()=>{try{await navigator.clipboard.writeText([...new Set(ORPH.flatMap(n=>[n.replace(/\.\w+$/,''),n]))].join('\n'))}catch{toast('복사가 막혔어요.');return}
+  toast(`정보 파일 ${ORPH.length}개의 이름을 복사했어요.`+(own?'':' 이제 단축어를 실행하세요.'));if(own)location.href='shortcuts://run-shortcut?name='+encodeURIComponent('SD 사진 삭제')};
+async function take(fs,whole){
+  if(busy||!fs.length)return;busy=true;if(whole)orphans(fs);
   const have=new Set(P.map(p=>p.k)),good=fs.filter(f=>!f.name.startsWith('.')&&f.size>1000&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)),skip=fs.length-good.length;
   let bad=0,dup=0,done=0;const ok=new Set(good);for(const f of fs)if(!ok.has(f)&&!f.name.startsWith('.'))INFO.add(f.name);
   $('start').hidden=true;$('work').hidden=false;
@@ -176,8 +186,8 @@ async function take(fs){
   }
   P.sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name));busy=false;
   $('start').hidden=!!P.length;$('work').hidden=!P.length;$('pick').hidden=!!P.length;paint();
-  toast(!good.length?'사진 파일을 못 찾았어요. 사진이 든 폴더를 골라 주세요.':`사진 ${good.length-bad-dup}장 열었어요.`+(skip?` 정보 파일 ${skip}개는 뺐어요.`:'')+(dup?` ${dup}장은 이미 있어요.`:'')+(bad?` ${bad}장은 못 열었어요.`:''))}
-for(const i of['dir','files'])$(i).onchange=e=>{const a=[...e.target.files];e.target.value='';take(a)};
+  toast(!good.length&&whole&&ORPH.length?`사진은 없고 정보 파일만 ${ORPH.length}개 있어요.`:!good.length?'사진 파일을 못 찾았어요. 사진이 든 폴더를 골라 주세요.':`사진 ${good.length-bad-dup}장 열었어요.`+(skip?` 정보 파일 ${skip}개는 뺐어요.`:'')+(dup?` ${dup}장은 이미 있어요.`:'')+(bad?` ${bad}장은 못 열었어요.`:''))}
+for(const i of['dir','files'])$(i).onchange=e=>{const a=[...e.target.files];e.target.value='';take(a,i==='dir')};
 if(!('webkitdirectory'in document.createElement('input')))$('dir').parentNode.hidden=true;
 
 function mark(p){const e=p.el,s=e.lastChild,on=sel.has(p);s.textContent=p.f;s.hidden=!p.f||tab===p.f;e.classList.toggle('bad',p.f===BAD&&tab!==BAD);
