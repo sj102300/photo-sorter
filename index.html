@@ -83,8 +83,8 @@ header h1{font-size:34px}
     <div class="scroll" id="tabs"></div>
     <div class="row"><b id="count" role="status"></b><button id="size" aria-label="사진 크기 바꾸기">크기</button><button id="sel">선택</button><button id="add">+ 사진</button></div>
     <div class="row" id="fold" hidden><button id="ren">폴더 이름 바꾸기</button><button id="del">폴더 없애기</button></div>
-    <div class="row" id="trash" hidden><button id="copy" class="main">삭제 목록 복사</button><button id="gone">지운 사진 치우기</button>
-      <details><summary>SD카드에서 지우는 법</summary><p>목록을 복사한 뒤 ‘SD 사진 삭제’ 단축어를 실행하면 사진과 이름이 같은 정보 파일이 함께 지워져요. 지운 파일은 되살릴 수 없을 수 있어요.</p><p>단축어 앱에서 + 를 누르고 한 번만 만들어 두세요.</p><ol><li><b>폴더 콘텐츠 가져오기</b>: 폴더는 SD카드의 100_FUJI</li><li><b>각각 반복</b>: 위에서 가져온 폴더 콘텐츠</li><li>반복 안에 <b>만약</b>: ‘클립보드’가 ‘반복 항목’의 ‘이름’을 <b>포함</b>하면</li><li>만약 안에 <b>파일 삭제</b>: ‘반복 항목’. 삭제 전 확인은 켜 두기</li></ol><p>처음엔 버려도 되는 사진 한 장으로 시험하세요.</p></details></div>
+    <div class="row" id="trash" hidden><button id="wipe" class="main" hidden>SD카드에서 지우기</button><button id="copy" class="main">삭제 목록 복사</button><button id="gone">지운 사진 치우기</button>
+      <details><summary>SD카드에서 지우는 법</summary><p>목록을 복사하고 ‘SD 사진 삭제’ 단축어를 실행하면 사진과 이름이 같은 정보 파일이 함께 지워져요. 지운 파일은 되살릴 수 없을 수 있어요.</p><p>단축어 앱에서 + 를 누르고 한 번만 만들어 두세요. 이름은 띄어쓰기까지 똑같이 <b>SD 사진 삭제</b>로 하세요.</p><ol><li><b>폴더 콘텐츠 가져오기</b>: 폴더는 SD카드의 100_FUJI</li><li><b>각각 반복</b>: 위에서 가져온 폴더 콘텐츠</li><li>반복 안에 <b>만약</b>: ‘클립보드’가 ‘반복 항목’의 ‘이름’을 <b>포함</b>하면</li><li>만약 안에 <b>파일 삭제</b>: ‘반복 항목’. 삭제 전 확인은 켜 두기</li></ol><p>처음엔 버려도 되는 사진 한 장으로 시험하세요.</p></details></div>
   </div>
   <div id="grid"></div>
   <p id="none" hidden>여기엔 아직 사진이 없어요.</p>
@@ -127,7 +127,7 @@ const KEY='photo-sort-v1',KEEP='남길 것',BAD='버릴 것';
 let S={folders:[],tags:{},n:3};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const INFO=new Set;let P=[],tab='*',picking=false,sel=new Set(),list=[],cur=0,busy=false,dl=null;
+const own=!window.claude,INFO=new Set;let P=[],tab='*',picking=false,sel=new Set(),list=[],cur=0,busy=false,dl=null;
 const ready=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).then(d=>dl=d).catch(()=>null);
 const folders=()=>[KEEP,...S.folders,BAD];
 const shown=()=>P.filter(p=>tab==='*'||(tab===''?!p.f:p.f===tab));
@@ -218,9 +218,13 @@ $('form').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim().replace
 $('ren').onclick=()=>ask('폴더 이름 바꾸기',null,n=>{const o=tab;S.folders=S.folders.map(f=>f===o?n:f);for(const t of Object.values(S.tags))if(t.f===o)t.f=n;P.forEach(p=>{if(p.f===o)p.f=n});tab=n;store();paint()},tab);
 $('del').onclick=()=>{const o=tab,at=S.folders.indexOf(o),u=assign(P.filter(p=>p.f===o),'');S.folders.splice(at,1);tab='*';store();paint();toast(`‘${o}’ 폴더를 없앴어요. 사진은 미분류에 있어요.`,()=>{S.folders.splice(at,0,o);u()})};
 const base=n=>n.replace(/\.\w+$/,''),stem=p=>base(p.name);
-$('copy').onclick=async()=>{const keep=new Set(P.filter(p=>p.f!==BAD).map(stem)),all=P.filter(p=>p.f===BAD),L=all.filter(p=>!keep.has(stem(p)));
-  if(!L.length){toast('남길 사진과 이름이 같아서 뺐어요. 파일 앱에서 직접 지워 주세요.');return}
-  try{const S2=new Set(L.map(p=>stem(p).toUpperCase())),I=[...INFO].filter(n=>S2.has(base(n).toUpperCase()));await navigator.clipboard.writeText([...new Set([...L.flatMap(p=>[stem(p),p.name]),...I])].join('\n'));toast(`사진 ${L.length}장과 정보 파일 ${I.length}개를 복사했어요. `+(I.length?'이제 단축어를 실행하세요.':'정보 파일까지 지우려면 폴더째 다시 열어 주세요.')+(all.length>L.length?` 남길 사진과 이름이 같은 ${all.length-L.length}장은 뺐어요.`:''))}catch{toast('복사가 막혔어요.')}};
+async function copy(){const keep=new Set(P.filter(p=>p.f!==BAD).map(stem)),all=P.filter(p=>p.f===BAD),L=all.filter(p=>!keep.has(stem(p)));
+  if(!L.length){toast('남길 사진과 이름이 같아서 뺐어요. 파일 앱에서 직접 지워 주세요.');return 0}
+  try{const S2=new Set(L.map(p=>stem(p).toUpperCase())),I=[...INFO].filter(n=>S2.has(base(n).toUpperCase()));await navigator.clipboard.writeText([...new Set([...L.flatMap(p=>[stem(p),p.name]),...I])].join('\n'));toast(`사진 ${L.length}장과 정보 파일 ${I.length}개를 복사했어요. `+(I.length?'이제 단축어를 실행하세요.':'정보 파일까지 지우려면 폴더째 다시 열어 주세요.')+(all.length>L.length?` 남길 사진과 이름이 같은 ${all.length-L.length}장은 뺐어요.`:''));return I.length}catch{toast('복사가 막혔어요.');return 0}}
+$('copy').onclick=copy;
+// 홈 화면 앱에서는 복사한 뒤 단축어까지 바로 실행한다. 정보 파일을 못 찾았으면 멈춘다
+if(own){$('wipe').hidden=false;$('copy').className=''}
+$('wipe').onclick=async()=>{if(await copy())location.href='shortcuts://run-shortcut?name='+encodeURIComponent('SD 사진 삭제')};
 $('gone').onclick=()=>{const old=P,L=P.filter(p=>p.f===BAD);L.forEach(p=>sel.delete(p));P=P.filter(p=>p.f!==BAD);tab='*';paint();toast(`${L.length}장을 앱 화면에서 치웠어요.`,()=>{P=old;paint()})};
 
 // 크게 보기
@@ -248,7 +252,7 @@ const data=p=>p.r?draw(p.file,1e9,p.r,.95):Promise.resolve(p.file);
 const out=p=>p.r?p.name.replace(/\.\w+$/,'.jpg'):p.name;
 // Claude 밖(GitHub Pages)에서는 아이폰 공유 창을 쓴다
 const mime=n=>/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.zip$/i.test(n)?'application/zip':/\.hei[cf]$/i.test(n)?'image/heic':'image/jpeg';
-const own=!window.claude,canShare=fs=>{try{return own&&!!navigator.canShare?.({files:fs})}catch{return false}};
+const canShare=fs=>{try{return own&&!!navigator.canShare?.({files:fs})}catch{return false}};
 async function share(files){try{await navigator.share({files});toast('공유 창으로 넘겼어요.')}catch(e){toast(e?.name==='AbortError'?'저장을 취소했어요.':e?.name==='NotAllowedError'?'한 번 더 눌러 주세요.':'저장하지 못했어요.')}}
 async function save(filename,blob){await ready;
   if(!dl&&own){const f=new File([blob],filename,{type:mime(filename)});if(canShare([f]))return share([f]);
