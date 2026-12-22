@@ -79,14 +79,14 @@ header h1{font-size:34px}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:96px;max-width:480px;margin:auto;background:#11222b;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;border:1px solid #42545e}
 #toast span{flex:1}#toast button{background:none;color:#ffd43b;font-weight:700;padding:4px 8px}
 </style>
-<section id="left" hidden><b id="leftn"></b><p>폴더에 같은 이름의 사진이 없는 파일만 골랐어요.</p><button id="sweep" class="main">남은 정보 파일 지우기</button><details><summary>파일 이름 보기</summary><p id="leftl"></p></details></section>
+<section id="left" hidden><b id="leftn"></b><p>폴더에 같은 이름의 사진이 없는 파일만 골랐어요.</p><div class="row" style="margin:0"><button id="try1" hidden>1개만 시험</button><button id="sweep" class="main">남은 정보 파일 지우기</button></div><details><summary>파일 이름 보기</summary><p id="leftl"></p></details></section>
 <main id="work" hidden>
   <div id="bar">
     <div class="scroll" id="tabs"></div>
     <div class="row"><b id="count" role="status"></b><button id="size" aria-label="사진 크기 바꾸기">크기</button><button id="sel">선택</button><button id="add">+ 사진</button></div>
     <div class="row" id="fold" hidden><button id="ren">폴더 이름 바꾸기</button><button id="del">폴더 없애기</button></div>
     <div class="row" id="trash" hidden><button id="wipe" class="main" hidden>SD카드에서 지우기</button><button id="copy" class="main">삭제 목록 복사</button><button id="gone">지운 사진 치우기</button>
-      <details><summary>SD카드에서 지우는 법</summary><p>목록을 복사하고 ‘SD 사진 삭제’ 단축어를 실행하면 사진과 이름이 같은 정보 파일이 함께 지워져요. 지운 파일은 되살릴 수 없을 수 있어요.</p><p>단축어 앱에서 + 를 누르고 한 번만 만들어 두세요. 이름은 띄어쓰기까지 똑같이 <b>SD 사진 삭제</b>로 하세요.</p><ol><li><b>폴더 콘텐츠 가져오기</b>: 폴더는 SD카드의 100_FUJI</li><li><b>각각 반복</b>: 위에서 가져온 폴더 콘텐츠</li><li>반복 안에 <b>만약</b>: ‘클립보드’가 ‘반복 항목’의 ‘이름’을 <b>포함</b>하면</li><li>만약 안에 <b>파일 삭제</b>: ‘반복 항목’. 삭제 전 확인은 켜 두기</li></ol><p>처음엔 버려도 되는 사진 한 장으로 시험하세요.</p></details></div>
+      <details><summary>삭제 단축어 만드는 법</summary><p>단축어 앱에서 + 를 누르고 한 번만 만들어 두세요. 이름은 <b>SD 파일 삭제</b>예요.</p><ol><li><b>텍스트 나누기</b>: ‘단축어 입력’을 ‘새로운 줄’로</li><li><b>각각 반복</b>: 나눈 텍스트</li><li>반복 안에 <b>폴더에서 파일 가져오기</b>: 폴더는 SD카드의 100_FUJI, 경로는 ‘반복 항목’</li><li>반복 종료 다음에 <b>파일 삭제</b>: ‘반복 결과’. 삭제 전 확인은 켜 두기</li></ol><p>사진과 이름이 같은 정보 파일이 함께 지워져요. 지운 파일은 되살릴 수 없을 수 있어요.</p></details></div>
   </div>
   <div id="grid"></div>
   <p id="none" hidden>여기엔 아직 사진이 없어요.</p>
@@ -169,8 +169,12 @@ function orphans(fs){const b=n=>n.replace(/\.\w+$/,'').toUpperCase(),small=f=>f.
   ORPH=fs.filter(f=>small(f)&&/^\w{4}\d{4}$/.test(b(f.name))&&!live.has(b(f.name))).map(f=>f.name).sort();
   $('left').hidden=!ORPH.length;$('leftn').textContent=`사진 없이 남은 정보 파일 ${ORPH.length}개`;$('leftl').textContent=ORPH.join(', ')}
 $('sweep').textContent=own?'남은 정보 파일 지우기':'이름 복사';
-$('sweep').onclick=async()=>{try{await navigator.clipboard.writeText([...new Set(ORPH.flatMap(n=>[n.replace(/\.\w+$/,''),n]))].join('\n'))}catch{toast('복사가 막혔어요.');return}
-  toast(`정보 파일 ${ORPH.length}개의 이름을 복사했어요.`+(own?'':' 이제 단축어를 실행하세요.'));if(own)location.href='shortcuts://run-shortcut?name='+encodeURIComponent('SD 사진 삭제')};
+// 지울 파일의 전체 이름을 한 줄에 하나씩 단축어 입력으로 넘긴다 (클립보드는 쓰지 않는다)
+const run=names=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('SD 파일 삭제')+'&input=text&text='+encodeURIComponent(names.join('\n'))};
+$('try1').hidden=!own;
+$('try1').onclick=()=>{toast(`${ORPH[0]} 하나만 넘겼어요.`);run([ORPH[0]])};
+$('sweep').onclick=async()=>{if(own){toast(`정보 파일 ${ORPH.length}개를 단축어로 넘겼어요.`);return run(ORPH)}
+  try{await navigator.clipboard.writeText(ORPH.join('\n'));toast('이름을 복사했어요.')}catch{toast('복사가 막혔어요.')}};
 async function take(fs,whole){
   if(busy||!fs.length)return;busy=true;if(whole)orphans(fs);
   const have=new Set(P.map(p=>p.k)),good=fs.filter(f=>!f.name.startsWith('.')&&f.size>1000&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)),skip=fs.length-good.length;
@@ -228,13 +232,14 @@ $('form').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim().replace
 $('ren').onclick=()=>ask('폴더 이름 바꾸기',null,n=>{const o=tab;S.folders=S.folders.map(f=>f===o?n:f);for(const t of Object.values(S.tags))if(t.f===o)t.f=n;P.forEach(p=>{if(p.f===o)p.f=n});tab=n;store();paint()},tab);
 $('del').onclick=()=>{const o=tab,at=S.folders.indexOf(o),u=assign(P.filter(p=>p.f===o),'');S.folders.splice(at,1);tab='*';store();paint();toast(`‘${o}’ 폴더를 없앴어요. 사진은 미분류에 있어요.`,()=>{S.folders.splice(at,0,o);u()})};
 const base=n=>n.replace(/\.\w+$/,''),stem=p=>base(p.name);
-async function copy(){const keep=new Set(P.filter(p=>p.f!==BAD).map(stem)),all=P.filter(p=>p.f===BAD),L=all.filter(p=>!keep.has(stem(p)));
-  if(!L.length){toast('남길 사진과 이름이 같아서 뺐어요. 파일 앱에서 직접 지워 주세요.');return 0}
-  try{const S2=new Set(L.map(p=>stem(p).toUpperCase())),I=[...INFO].filter(n=>S2.has(base(n).toUpperCase()));await navigator.clipboard.writeText([...new Set([...L.flatMap(p=>[stem(p),p.name]),...I])].join('\n'));toast(`사진 ${L.length}장과 정보 파일 ${I.length}개를 복사했어요. `+(I.length?'이제 단축어를 실행하세요.':'정보 파일까지 지우려면 폴더째 다시 열어 주세요.')+(all.length>L.length?` 남길 사진과 이름이 같은 ${all.length-L.length}장은 뺐어요.`:''));return I.length}catch{toast('복사가 막혔어요.');return 0}}
-$('copy').onclick=copy;
-// 홈 화면 앱에서는 복사한 뒤 단축어까지 바로 실행한다. 정보 파일을 못 찾았으면 멈춘다
-if(own){$('wipe').hidden=false;$('copy').className=''}
-$('wipe').onclick=async()=>{if(await copy())location.href='shortcuts://run-shortcut?name='+encodeURIComponent('SD 사진 삭제')};
+function pick(){const keep=new Set(P.filter(p=>p.f!==BAD).map(stem)),all=P.filter(p=>p.f===BAD),L=all.filter(p=>!keep.has(stem(p))),S2=new Set(L.map(p=>stem(p).toUpperCase()));
+  return{L,I:[...INFO].filter(n=>S2.has(base(n).toUpperCase())),drop:all.length-L.length}}
+const same='남길 사진과 이름이 같아서 뺐어요. 파일 앱에서 직접 지워 주세요.';
+$('copy').onclick=async()=>{const{L,I}=pick();if(!L.length)return toast(same);
+  try{await navigator.clipboard.writeText([...L.map(p=>p.name),...I].join('\n'));toast(`사진 ${L.length}장과 정보 파일 ${I.length}개의 이름을 복사했어요.`)}catch{toast('복사가 막혔어요.')}};
+if(own){$('wipe').hidden=false;$('copy').hidden=true}
+$('wipe').onclick=()=>{const{L,I,drop}=pick();if(!L.length)return toast(same);if(!I.length)return toast('정보 파일을 못 찾았어요. 폴더째 다시 열어 주세요.');
+  toast(`사진 ${L.length}장과 정보 파일 ${I.length}개를 단축어로 넘겼어요.`+(drop?` 남길 사진과 이름이 같은 ${drop}장은 뺐어요.`:''));run([...L.map(p=>p.name),...I])};
 $('gone').onclick=()=>{const old=P,L=P.filter(p=>p.f===BAD);L.forEach(p=>sel.delete(p));P=P.filter(p=>p.f!==BAD);tab='*';paint();toast(`${L.length}장을 앱 화면에서 치웠어요.`,()=>{P=old;paint()})};
 
 // 크게 보기
